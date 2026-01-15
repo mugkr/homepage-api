@@ -10,17 +10,73 @@
  *
  * Learn more at https://developers.cloudflare.com/workers/
  */
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { Env } from './types';
+import { validateEnv } from './utils/envValidation';
+import groups from './routes/groups';
+import internal from './routes/internal';
 
-export default {
-	async fetch(request, env, ctx): Promise<Response> {
-		const url = new URL(request.url);
-		switch (url.pathname) {
-			case '/message':
-				return new Response('Hello, World!');
-			case '/random':
-				return new Response(crypto.randomUUID());
-			default:
-				return new Response('Not Found', { status: 404 });
+const app = new Hono<{ Bindings: Env }>();
+
+// CORS
+app.use(
+	'/*',
+	cors({
+		origin: '*',
+		allowMethods: ['GET', 'OPTIONS'],
+		allowHeaders: ['Content-Type'],
+	}),
+);
+
+// Public Routes
+app.route('/groups', groups);
+
+// Internal Routes (CORS 제한 없음, HMAC으로 보호)
+app.route('/internal', internal);
+
+// Not Found Handler
+app.notFound((c) => {
+	return c.json({ error: 'Not Found' }, 404);
+});
+
+// Error Handler
+app.onError((err, c) => {
+	console.error('Unhandled error:', err);
+
+	// 환경 변수 검증 에러는 명확하게 표시
+	if (err.message.includes('환경 변수 검증 실패')) {
+		return c.json(
+			{
+				error: 'Configuration Error',
+				message: err.message,
+			},
+			500,
+		);
+	}
+
+	return c.json({ error: 'Internal Server Error' }, 500);
+});
+
+// 첫 요청 시 환경 변수 검증
+app.use('/*', async (c, next) => {
+	// 첫 요청에서만 검증 (성능 고려)
+	if (!(globalThis as any).__env_validated) {
+		try {
+			validateEnv(c.env);
+			(globalThis as any).__env_validated = true;
+		} catch (err) {
+			console.error('Environment validation failed:', err);
+			return c.json(
+				{
+					error: 'Configuration Error',
+					message: err instanceof Error ? err.message : 'Unknown error',
+				},
+				500,
+			);
 		}
-	},
-} satisfies ExportedHandler<Env>;
+	}
+	await next();
+});
+
+export default app;
