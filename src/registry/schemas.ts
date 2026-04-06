@@ -19,6 +19,7 @@ const GroupSchema = z.object({
 	type: z.string(),
 	status: z.string(),
 	membersCount: z.union([z.object({ $numberInt: z.string() }), z.number().int().nonnegative()]),
+	link: z.string().optional(),
 	createdAt: z.string(),
 	updatedAt: z.string(),
 });

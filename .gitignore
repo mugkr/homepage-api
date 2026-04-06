@@ -168,3 +168,5 @@ dist
 
 wrangler.jsonc
 docs/
+.vscode
+.vscode/settings.json

@@ -4,14 +4,16 @@
 import type { Env } from '../types';
 
 export interface RawGroupData {
+	link?: string;
 	title: string;
 	description: string;
-	membersCount: { $numberInt: string };
+	// MongoDB 형식 또는 이미 정규화된 형식 모두 허용
+	membersCount: { $numberInt: string } | number;
 	type: string;
 	status: string;
 	createdAt: string;
 	updatedAt: string;
-	id: { $numberInt: string };
+	id: { $numberInt: string } | number;
 }
 
 /**

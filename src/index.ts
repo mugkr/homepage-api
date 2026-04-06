@@ -14,18 +14,40 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { Env } from './types';
 import { validateEnv } from './utils/envValidation';
+import { corsHeaders } from './utils/cors';
 import groups from './routes/groups';
 import internal from './routes/internal';
 
 const app = new Hono<{ Bindings: Env }>();
 
-// CORS
+// OPTIONS 요청을 가장 먼저 명시적으로 처리 (리다이렉트 방지)
+app.options('/*', (c) => {
+	return new Response(null, {
+		status: 204,
+		headers: corsHeaders(c.req.header('Origin') || undefined),
+	});
+});
+
+// CORS 미들웨어
 app.use(
 	'/*',
 	cors({
-		origin: '*',
+		origin: (origin) => {
+			// 프론트엔드 origin 명시적으로 허용
+			const allowedOrigins = [
+				'https://mongodb-developers-kr.github.io',
+				'http://localhost:3000',
+				'http://localhost:5173',
+			];
+			if (!origin) return '*';
+			if (allowedOrigins.includes(origin)) return origin;
+			return '*';
+		},
 		allowMethods: ['GET', 'OPTIONS'],
 		allowHeaders: ['Content-Type'],
+		exposeHeaders: [],
+		maxAge: 86400, // 24시간
+		credentials: false,
 	}),
 );
 

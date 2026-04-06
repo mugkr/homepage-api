@@ -36,7 +36,7 @@ export async function getGroups(c: EnvContext) {
 			status: 200,
 			headers: {
 				'Content-Type': 'application/json',
-				...corsHeaders(),
+				...corsHeaders(c.req.header('Origin') || undefined),
 				'Cache-Control': 'public, max-age=300',
 				'Cache-Tag': 'groups:all',
 			},
@@ -55,7 +55,7 @@ export async function getGroups(c: EnvContext) {
 			status: statusCode,
 			headers: {
 				'Content-Type': 'application/json',
-				...corsHeaders(),
+				...corsHeaders(c.req.header('Origin') || undefined),
 				'Cache-Control': 'public, max-age=60',
 			},
 		});
